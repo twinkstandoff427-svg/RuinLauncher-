@@ -1,29 +1,44 @@
-name: Android build
+name: Build RuinLauncher APK
 
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths:
-      - 'Cargo.toml'
-      - 'Cargo.lock'
-      - 'launcher/**'
-      - 'crates/**'
-      - 'packaging/android/**'
+      - 'app/**'
+      - '*.gradle.kts'
+      - 'settings.gradle.kts'
       - '.github/workflows/android-build.yml'
 
 permissions:
   contents: read
 
 jobs:
-  check-source:
+  build-debug-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - name: Verify source tree is present
-        shell: bash
-        run: |
-          if [[ ! -f Cargo.toml || ! -d packaging/android ]]; then
-            echo "::error::RuinLauncher source tree is not imported yet. Add Cargo.toml and packaging/android before building."
-            exit 1
-          fi
-          echo "Source tree detected. A project-specific Android build command must be configured after checking its Gradle/Cargo setup."
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android SDK platform
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build debug APK
+        run: gradle --no-daemon assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RuinLauncher-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
