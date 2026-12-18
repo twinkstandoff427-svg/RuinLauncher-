@@ -1,20 +1,25 @@
 # RuinLauncher
 
-Android launcher project based on the supplied Horizon-Android source archive.
+A lightweight Android launcher shell for RuinStudio, with a blue/cyan interface intended for entry-level Android devices.
 
-## Project status
+## Build an APK
 
-The GitHub repository was created, but the full source archive has **not yet been imported**. The source archive contains thousands of files and native/binary assets; the available GitHub connection can create individual text files and Git objects, but it cannot transfer the 60+ MB local ZIP directly into this repository.
+1. Open the **Actions** tab.
+2. Select **Build RuinLauncher APK**.
+3. Press **Run workflow** on the `main` branch.
+4. Open the completed run and download the `RuinLauncher-debug-apk` artifact.
 
-Do not treat this repository as buildable until the source tree is committed and the Android workflow completes successfully.
+Pushing changes to the Android app also triggers a build. The APK is a debug build and is not signed for Play Store release.
 
-## Target
+## Current functionality
 
-- App name: RuinLauncher
-- Intended device for performance testing: Redmi 9A
-- Build target: Android APK
-- Performance target: optimize for stability; 60 FPS cannot be guaranteed on all scenes/devices.
+- Native Android home screen with RuinLauncher branding.
+- Play button attempts to open an already installed compatible PojavLauncher package.
+- Link to the PojavLauncher project.
+- Lightweight UI with no third-party Android UI libraries.
 
-## Next step
+## Important limitations
 
-Import the extracted RuinLauncher source tree, preserving required assets and build files, then configure and run the Android build.
+This initial APK is a launcher **shell**, not a complete Minecraft distribution. It does not download Minecraft assets or game versions, manage accounts, install Java runtimes, or launch the game by itself. The Play button requires a compatible Minecraft launcher to already be installed. The original Horizon source archive has not yet been integrated into this build.
+
+Performance depends on the phone, Minecraft version and settings; 60 FPS cannot be guaranteed on a Redmi 9A.
