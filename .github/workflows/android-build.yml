@@ -1,0 +1,29 @@
+name: Android build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'launcher/**'
+      - 'crates/**'
+      - 'packaging/android/**'
+      - '.github/workflows/android-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify source tree is present
+        shell: bash
+        run: |
+          if [[ ! -f Cargo.toml || ! -d packaging/android ]]; then
+            echo "::error::RuinLauncher source tree is not imported yet. Add Cargo.toml and packaging/android before building."
+            exit 1
+          fi
+          echo "Source tree detected. A project-specific Android build command must be configured after checking its Gradle/Cargo setup."
