@@ -5,10 +5,12 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
+import android.text.InputFilter
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -60,7 +62,7 @@ class MainActivity : Activity() {
             setPadding(dp(12), 0, 0, 0)
         }
         heading.addView(label("RUIN LAUNCHER", 19f, white, true))
-        heading.addView(label("ANDROID GAME PLATFORM", 10f, cyan, true))
+        heading.addView(label("OFFLINE JAVA PROFILE", 10f, cyan, true))
         header.addView(heading, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         header.addView(label("ALPHA", 10f, cyan, true))
         root.addView(header)
@@ -106,7 +108,6 @@ class MainActivity : Activity() {
     }
 
     private fun renderNav() {
-        // Rebuild the navigation with the selected state on the next screen render.
         render()
     }
 
@@ -120,13 +121,42 @@ class MainActivity : Activity() {
     }
 
     private fun homeScreen() {
-        body.addView(label("YOUR NEXT WORLD.", 25f, white, true), margin(0, 8, 0, 4))
-        body.addView(label("A clean, lightweight base built for Android.", 14f, muted, false), margin(0, 0, 0, 18))
+        body.addView(label("PLAY YOUR WAY.", 25f, white, true), margin(0, 8, 0, 4))
+        body.addView(label("No Microsoft sign-in. Just choose a nickname.", 14f, muted, false), margin(0, 0, 0, 18))
+
+        val login = card()
+        login.addView(label("OFFLINE NICKNAME", 11f, cyan, true))
+        val nickname = EditText(this).apply {
+            setSingleLine(true)
+            textSize = 16f
+            setTextColor(white)
+            setHintTextColor(muted)
+            hint = "Enter nickname"
+            filters = arrayOf(InputFilter.LengthFilter(16), InputFilter { source, _, _, _, _, _ ->
+                if (source.toString().matches(Regex("[A-Za-z0-9_]*"))) source else ""
+            })
+            setBackgroundColor(panel2)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            setText(prefs.getString("offline_nickname", "Player") ?: "Player")
+        }
+        login.addView(nickname, margin(0, 10, 0, 12))
+        val play = actionButton("PLAY OFFLINE")
+        play.setOnClickListener {
+            val name = nickname.text.toString().trim()
+            if (!name.matches(Regex("[A-Za-z0-9_]{3,16}"))) {
+                nickname.error = "Use 3–16 letters, numbers or underscores"
+                return@setOnClickListener
+            }
+            prefs.edit().putString("offline_nickname", name).apply()
+            Toast.makeText(this, "Nickname saved. Minecraft runtime is not installed yet.", Toast.LENGTH_LONG).show()
+        }
+        login.addView(play)
+        body.addView(login, margin(0, 0, 0, 12))
 
         val status = card()
         status.addView(label("RUNTIME STATUS", 11f, cyan, true))
         status.addView(label("NOT INSTALLED", 21f, white, true), margin(0, 8, 0, 4))
-        status.addView(label("RuinLauncher is being built from its own codebase. The game runtime is not included yet.", 13f, muted, false))
+        status.addView(label("Offline profile is ready, but the game files, Java runtime and renderer still need to be added before Play can launch Minecraft.", 13f, muted, false))
         body.addView(status, margin(0, 0, 0, 12))
 
         val profile = card()
@@ -134,13 +164,7 @@ class MainActivity : Activity() {
         profile.addView(label("Entry-level Android", 17f, white, true), margin(0, 8, 0, 4))
         profile.addView(label("The interface is designed to stay light. FPS will depend on the future runtime, game version and settings.", 13f, muted, false))
         body.addView(profile, margin(0, 0, 0, 12))
-
-        val button = actionButton("CHECK LOCAL GAME FILES")
-        button.setOnClickListener {
-            Toast.makeText(this, "Game-file scanner is not implemented yet.", Toast.LENGTH_SHORT).show()
-        }
-        body.addView(button, margin(0, 4, 0, 8))
-        body.addView(label("BUILD 0.1.0 • ORIGINAL RUINSTUDIO CODE", 10f, muted, true), margin(2, 12, 0, 0))
+        body.addView(label("BUILD 0.1.1 • ORIGINAL RUINSTUDIO CODE", 10f, muted, true), margin(2, 12, 0, 0))
     }
 
     private fun versionsScreen() {
@@ -168,18 +192,15 @@ class MainActivity : Activity() {
     private fun settingsScreen() {
         body.addView(label("SETTINGS", 25f, white, true), margin(0, 8, 0, 4))
         body.addView(label("Lightweight defaults for entry-level phones.", 13f, muted, false), margin(0, 0, 0, 16))
-
         val renderDistance = prefs.getInt("render_distance", 6)
         val ram = prefs.getInt("memory_mb", 1024)
         settingSlider("Render distance", "Chunks: ", renderDistance, 2, 12, "render_distance", " chunks")
         settingSlider("Memory budget", "RAM: ", ram, 512, 2048, "memory_mb", " MB", 256)
-
         val performance = card()
         performance.addView(label("PERFORMANCE PROFILE", 11f, cyan, true))
         performance.addView(label("Balanced", 17f, white, true), margin(0, 8, 0, 4))
         performance.addView(label("Conservative settings are recommended for devices with limited memory. These values will be connected to the runtime when it exists.", 13f, muted, false))
         body.addView(performance, margin(0, 8, 0, 12))
-
         val reset = actionButton("RESET DEFAULTS")
         reset.setOnClickListener {
             prefs.edit().putInt("render_distance", 6).putInt("memory_mb", 1024).putString("version", "1.20.4").apply()
