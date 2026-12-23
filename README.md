@@ -1,25 +1,26 @@
 # RuinLauncher
 
-A lightweight Android launcher shell for RuinStudio, with a blue/cyan interface intended for entry-level Android devices.
+RuinLauncher is an original Android project by RuinStudio. It does not embed or invoke PojavLauncher.
 
-## Build an APK
+## Current alpha
+
+- Native Android interface with RuinStudio branding.
+- Version preference selector (local preference only).
+- Local performance preference controls for render distance and memory budget.
+- No third-party Android UI libraries.
+- Minimum Android version: Android 6.0 (API 23).
+
+## Important status
+
+This is an original launcher foundation, **not yet a Minecraft Java runtime**. It currently does not download game versions/assets, authenticate accounts, bundle a Java runtime, render Minecraft, or launch a game. Version and performance settings are saved locally and are not applied to Minecraft yet.
+
+A real Java Edition runtime requires a compatible Java runtime, game assets/libraries, account authentication, and a supported graphics backend. Those parts will be designed and implemented as separate components and tested on actual devices. No FPS target is promised before that work is complete.
+
+## Build APK in GitHub Actions
 
 1. Open the **Actions** tab.
 2. Select **Build RuinLauncher APK**.
-3. Press **Run workflow** on the `main` branch.
-4. Open the completed run and download the `RuinLauncher-debug-apk` artifact.
+3. Choose **Run workflow** on `main`.
+4. Open the completed run and download `RuinLauncher-debug-apk`.
 
-Pushing changes to the Android app also triggers a build. The APK is a debug build and is not signed for Play Store release.
-
-## Current functionality
-
-- Native Android home screen with RuinLauncher branding.
-- Play button attempts to open an already installed compatible PojavLauncher package.
-- Link to the PojavLauncher project.
-- Lightweight UI with no third-party Android UI libraries.
-
-## Important limitations
-
-This initial APK is a launcher **shell**, not a complete Minecraft distribution. It does not download Minecraft assets or game versions, manage accounts, install Java runtimes, or launch the game by itself. The Play button requires a compatible Minecraft launcher to already be installed. The original Horizon source archive has not yet been integrated into this build.
-
-Performance depends on the phone, Minecraft version and settings; 60 FPS cannot be guaranteed on a Redmi 9A.
+The debug APK is for testing and is not a Play Store release build.
