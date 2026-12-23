@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.InputFilter
 import android.view.Gravity
@@ -18,13 +19,15 @@ import android.widget.TextView
 import android.widget.Toast
 
 class MainActivity : Activity() {
-    private val bg = Color.rgb(7, 12, 24)
-    private val panel = Color.rgb(17, 27, 45)
-    private val panel2 = Color.rgb(23, 37, 59)
-    private val cyan = Color.rgb(55, 211, 255)
-    private val white = Color.rgb(242, 248, 255)
-    private val muted = Color.rgb(151, 172, 198)
+    private val bg = Color.rgb(7, 10, 18)
+    private val panel = Color.rgb(17, 23, 36)
+    private val panelRaised = Color.rgb(23, 32, 49)
+    private val cyan = Color.rgb(46, 210, 250)
+    private val white = Color.rgb(244, 247, 252)
+    private val muted = Color.rgb(139, 153, 176)
+    private val green = Color.rgb(94, 230, 164)
     private lateinit var body: LinearLayout
+    private lateinit var nav: LinearLayout
     private val prefs by lazy { getSharedPreferences("ruin_settings", Context.MODE_PRIVATE) }
     private var selectedTab = "HOME"
 
@@ -40,75 +43,76 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bg)
-            setPadding(dp(18), dp(18), dp(18), dp(12))
+            setPadding(dp(18), dp(14), dp(18), dp(8))
         }
+        root.addView(header(), margin(0, 0, 0, 14))
+        val divider = View(this).apply { setBackgroundColor(Color.rgb(32, 43, 61)) }
+        root.addView(divider, LinearLayout.LayoutParams(-1, dp(1)))
 
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val logo = TextView(this).apply {
-            text = "R"
-            textSize = 28f
-            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
-            setTextColor(Color.BLACK)
-            gravity = Gravity.CENTER
-            setBackgroundColor(cyan)
-            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
-        }
-        header.addView(logo)
-        val heading = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), 0, 0, 0)
-        }
-        heading.addView(label("RUIN LAUNCHER", 19f, white, true))
-        heading.addView(label("OFFLINE JAVA PROFILE", 10f, cyan, true))
-        header.addView(heading, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        header.addView(label("ALPHA", 10f, cyan, true))
-        root.addView(header)
-
-        val line = View(this).apply { setBackgroundColor(panel2) }
-        val lineParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
-        lineParams.topMargin = dp(18)
-        lineParams.bottomMargin = dp(12)
-        root.addView(line, lineParams)
-
-        val scroll = ScrollView(this)
+        val scroll = ScrollView(this).apply { isFillViewport = false; clipToPadding = false }
         body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 0, 0, dp(12))
+            setPadding(0, dp(14), 0, dp(12))
         }
         scroll.addView(body)
-        root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        val nav = LinearLayout(this).apply {
+        nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dp(8), 0, 0)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(7), 0, 0)
+            background = rounded(panel, 18)
         }
-        listOf("HOME", "VERSIONS", "SETTINGS").forEach { tab ->
-            val button = Button(this).apply {
-                text = tab
-                textSize = 10f
-                isAllCaps = false
-                setTextColor(if (selectedTab == tab) cyan else muted)
-                setBackgroundColor(panel)
-                setOnClickListener {
-                    selectedTab = tab
-                    showTab()
-                    renderNav()
-                }
-            }
-            nav.addView(button, LinearLayout.LayoutParams(0, dp(46), 1f).apply {
-                marginEnd = dp(5)
-            })
-        }
-        root.addView(nav)
+        root.addView(nav, margin(0, 4, 0, 0))
         setContentView(root)
+        renderNav()
         showTab()
     }
 
+    private fun header(): View {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val logo = TextView(this).apply {
+            text = "R"
+            textSize = 25f
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            setTextColor(Color.rgb(4, 15, 25))
+            gravity = Gravity.CENTER
+            background = rounded(cyan, 15)
+        }
+        row.addView(logo, LinearLayout.LayoutParams(dp(46), dp(46)))
+        val titles = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(11), 0, 0, 0)
+        }
+        titles.addView(label("RUIN", 19f, white, true))
+        titles.addView(label("LAUNCHER", 10f, cyan, true))
+        row.addView(titles, LinearLayout.LayoutParams(0, -2, 1f))
+        val chip = label("ALPHA", 10f, cyan, true).apply {
+            background = rounded(Color.rgb(18, 49, 66), 50)
+            setPadding(dp(11), dp(7), dp(11), dp(7))
+        }
+        row.addView(chip)
+        return row
+    }
+
     private fun renderNav() {
-        render()
+        nav.removeAllViews()
+        listOf("HOME" to "Главная", "VERSIONS" to "Версии", "SETTINGS" to "Настройки").forEach { (key, title) ->
+            val item = TextView(this).apply {
+                text = title
+                textSize = 12f
+                gravity = Gravity.CENTER
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(if (selectedTab == key) cyan else muted)
+                setPadding(dp(5), dp(13), dp(5), dp(13))
+                setOnClickListener {
+                    selectedTab = key
+                    renderNav()
+                    showTab()
+                }
+            }
+            nav.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
+        }
     }
 
     private fun showTab() {
@@ -121,103 +125,160 @@ class MainActivity : Activity() {
     }
 
     private fun homeScreen() {
-        body.addView(label("PLAY YOUR WAY.", 25f, white, true), margin(0, 8, 0, 4))
-        body.addView(label("No Microsoft sign-in. Just choose a nickname.", 14f, muted, false), margin(0, 0, 0, 18))
+        body.addView(label("ТВОЯ ИГРА. ТВОИ ПРАВИЛА.", 22f, white, true), margin(0, 2, 0, 5))
+        body.addView(label("Минималистичный лаунчер для Android", 13f, muted, false), margin(0, 0, 0, 17))
 
-        val login = card()
-        login.addView(label("OFFLINE NICKNAME", 11f, cyan, true))
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(19, 57, 79), Color.rgb(17, 29, 48), Color.rgb(16, 22, 36))
+            ).apply { cornerRadius = dp(20).toFloat(); setStroke(dp(1), Color.rgb(35, 94, 119)) }
+        }
+        val tagRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        tagRow.addView(label("RUINSTUDIO  /  JAVA", 10f, cyan, true), LinearLayout.LayoutParams(0, -2, 1f))
+        tagRow.addView(label("● ПРОФИЛЬ ОФЛАЙН", 9f, green, true))
+        hero.addView(tagRow)
+        hero.addView(label("Время играть.", 28f, white, true), margin(0, 22, 0, 4))
+        hero.addView(label("Без аккаунта Microsoft. Просто выбери ник.", 13f, Color.rgb(181, 198, 218), false), margin(0, 0, 0, 18))
+
+        val versionRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(11), dp(12), dp(11))
+            background = rounded(Color.rgb(11, 21, 35), 12)
+        }
+        val versionTexts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        versionTexts.addView(label("ВЕРСИЯ ИГРЫ", 9f, muted, true))
+        versionTexts.addView(label("Minecraft Java  ·  ${prefs.getString("version", "1.20.4")}", 14f, white, true), margin(0, 3, 0, 0))
+        versionRow.addView(versionTexts, LinearLayout.LayoutParams(0, -2, 1f))
+        versionRow.addView(label("ИЗМЕНИТЬ  ›", 10f, cyan, true))
+        versionRow.setOnClickListener { selectedTab = "VERSIONS"; renderNav(); showTab() }
+        hero.addView(versionRow)
+        body.addView(hero, margin(0, 0, 0, 14))
+
+        val profile = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(15), dp(14), dp(15), dp(14))
+            background = rounded(panel, 16)
+        }
+        profile.addView(label("ИГРОВОЙ НИК", 10f, muted, true), margin(0, 0, 0, 8))
+        val nameRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val nickname = EditText(this).apply {
             setSingleLine(true)
-            textSize = 16f
+            textSize = 15f
             setTextColor(white)
             setHintTextColor(muted)
-            hint = "Enter nickname"
+            hint = "Например, RuinPlayer"
             filters = arrayOf(InputFilter.LengthFilter(16), InputFilter { source, _, _, _, _, _ ->
                 if (source.toString().matches(Regex("[A-Za-z0-9_]*"))) source else ""
             })
-            setBackgroundColor(panel2)
-            setPadding(dp(12), dp(12), dp(12), dp(12))
-            setText(prefs.getString("offline_nickname", "Player") ?: "Player")
+            background = rounded(panelRaised, 10)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setText(prefs.getString("offline_nickname", "") ?: "")
         }
-        login.addView(nickname, margin(0, 10, 0, 12))
-        val play = actionButton("PLAY OFFLINE")
-        play.setOnClickListener {
-            val name = nickname.text.toString().trim()
-            if (!name.matches(Regex("[A-Za-z0-9_]{3,16}"))) {
-                nickname.error = "Use 3–16 letters, numbers or underscores"
-                return@setOnClickListener
+        nameRow.addView(nickname, LinearLayout.LayoutParams(0, dp(48), 1f))
+        profile.addView(nameRow)
+        val play = TextView(this).apply {
+            text = "▶     ИГРАТЬ"
+            textSize = 15f
+            gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            setTextColor(Color.rgb(4, 18, 28))
+            background = rounded(cyan, 12)
+            setPadding(dp(12), dp(15), dp(12), dp(15))
+            setOnClickListener {
+                val name = nickname.text.toString().trim()
+                if (!name.matches(Regex("[A-Za-z0-9_]{3,16}"))) {
+                    nickname.error = "Ник: 3–16 символов, латиница, цифры или _"
+                    return@setOnClickListener
+                }
+                prefs.edit().putString("offline_nickname", name).apply()
+                Toast.makeText(this@MainActivity, "Профиль сохранён. Игровой движок пока не подключён.", Toast.LENGTH_LONG).show()
             }
-            prefs.edit().putString("offline_nickname", name).apply()
-            Toast.makeText(this, "Nickname saved. Minecraft runtime is not installed yet.", Toast.LENGTH_LONG).show()
         }
-        login.addView(play)
-        body.addView(login, margin(0, 0, 0, 12))
+        profile.addView(play, margin(0, 10, 0, 0))
+        body.addView(profile, margin(0, 0, 0, 14))
 
-        val status = card()
-        status.addView(label("RUNTIME STATUS", 11f, cyan, true))
-        status.addView(label("NOT INSTALLED", 21f, white, true), margin(0, 8, 0, 4))
-        status.addView(label("Offline profile is ready, but the game files, Java runtime and renderer still need to be added before Play can launch Minecraft.", 13f, muted, false))
-        body.addView(status, margin(0, 0, 0, 12))
-
-        val profile = card()
-        profile.addView(label("DEVICE PROFILE", 11f, cyan, true))
-        profile.addView(label("Entry-level Android", 17f, white, true), margin(0, 8, 0, 4))
-        profile.addView(label("The interface is designed to stay light. FPS will depend on the future runtime, game version and settings.", 13f, muted, false))
-        body.addView(profile, margin(0, 0, 0, 12))
-        body.addView(label("BUILD 0.1.1 • ORIGINAL RUINSTUDIO CODE", 10f, muted, true), margin(2, 12, 0, 0))
+        val status = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = rounded(Color.rgb(27, 31, 43), 13)
+        }
+        val dot = TextView(this).apply { text = "●"; textSize = 12f; setTextColor(Color.rgb(255, 190, 87)) }
+        status.addView(dot, margin(0, 0, 10, 0))
+        val statusText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        statusText.addView(label("ДВИЖОК НЕ ПОДКЛЮЧЁН", 10f, white, true))
+        statusText.addView(label("Пока доступен только интерфейс профиля", 11f, muted, false), margin(0, 3, 0, 0))
+        status.addView(statusText)
+        body.addView(status)
+        body.addView(label("RUIN LAUNCHER  •  РАННЯЯ ALPHA", 9f, Color.rgb(79, 94, 116), true), margin(2, 16, 0, 0))
     }
 
     private fun versionsScreen() {
-        body.addView(label("VERSIONS", 25f, white, true), margin(0, 8, 0, 4))
-        body.addView(label("Choose a target version for the future runtime.", 13f, muted, false), margin(0, 0, 0, 16))
+        body.addView(label("Версии", 26f, white, true), margin(0, 3, 0, 5))
+        body.addView(label("Выбери версию для будущего игрового движка.", 13f, muted, false), margin(0, 0, 0, 16))
         val versions = listOf("1.21.4", "1.20.4", "1.19.4", "1.16.5", "1.12.2")
         val selected = prefs.getString("version", "1.20.4") ?: "1.20.4"
         versions.forEach { version ->
-            val row = card()
-            row.orientation = LinearLayout.HORIZONTAL
-            row.gravity = Gravity.CENTER_VERTICAL
-            row.addView(label("Minecraft Java  $version", 15f, white, true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            val pick = actionButton(if (selected == version) "SELECTED" else "SELECT")
-            pick.textSize = 10f
-            pick.setOnClickListener {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(15), dp(14), dp(12), dp(14))
+                background = rounded(if (selected == version) Color.rgb(17, 48, 64) else panel, 14)
+            }
+            val info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            info.addView(label("MINECRAFT JAVA", 9f, cyan, true))
+            info.addView(label(version, 17f, white, true), margin(0, 3, 0, 0))
+            row.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(label(if (selected == version) "✓ ВЫБРАНА" else "ВЫБРАТЬ  ›", 10f, if (selected == version) green else muted, true))
+            row.setOnClickListener {
                 prefs.edit().putString("version", version).apply()
                 showTab()
             }
-            row.addView(pick, LinearLayout.LayoutParams(dp(100), dp(42)))
             body.addView(row, margin(0, 0, 0, 8))
         }
-        body.addView(label("These are saved preferences only. No game files are downloaded or launched yet.", 12f, muted, false), margin(0, 8, 0, 0))
+        body.addView(label("Выбор сохраняется локально. Игровые файлы пока не загружаются.", 12f, muted, false), margin(0, 10, 0, 0))
     }
 
     private fun settingsScreen() {
-        body.addView(label("SETTINGS", 25f, white, true), margin(0, 8, 0, 4))
-        body.addView(label("Lightweight defaults for entry-level phones.", 13f, muted, false), margin(0, 0, 0, 16))
-        val renderDistance = prefs.getInt("render_distance", 6)
-        val ram = prefs.getInt("memory_mb", 1024)
-        settingSlider("Render distance", "Chunks: ", renderDistance, 2, 12, "render_distance", " chunks")
-        settingSlider("Memory budget", "RAM: ", ram, 512, 2048, "memory_mb", " MB", 256)
-        val performance = card()
-        performance.addView(label("PERFORMANCE PROFILE", 11f, cyan, true))
-        performance.addView(label("Balanced", 17f, white, true), margin(0, 8, 0, 4))
-        performance.addView(label("Conservative settings are recommended for devices with limited memory. These values will be connected to the runtime when it exists.", 13f, muted, false))
-        body.addView(performance, margin(0, 8, 0, 12))
-        val reset = actionButton("RESET DEFAULTS")
-        reset.setOnClickListener {
-            prefs.edit().putInt("render_distance", 6).putInt("memory_mb", 1024).putString("version", "1.20.4").apply()
-            showTab()
-            Toast.makeText(this, "Defaults restored", Toast.LENGTH_SHORT).show()
+        body.addView(label("Настройки", 26f, white, true), margin(0, 3, 0, 5))
+        body.addView(label("Предварительные параметры для слабых устройств.", 13f, muted, false), margin(0, 0, 0, 16))
+        settingSlider("Дальность прорисовки", "", prefs.getInt("render_distance", 6), 2, 12, "render_distance", " чанков")
+        settingSlider("Лимит памяти", "", prefs.getInt("memory_mb", 1024), 512, 2048, "memory_mb", " МБ", 256)
+        val reset = TextView(this).apply {
+            text = "СБРОСИТЬ НАСТРОЙКИ"
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(cyan)
+            background = rounded(panelRaised, 12)
+            setPadding(dp(12), dp(15), dp(12), dp(15))
+            setOnClickListener {
+                prefs.edit().putInt("render_distance", 6).putInt("memory_mb", 1024).putString("version", "1.20.4").apply()
+                showTab()
+                Toast.makeText(this@MainActivity, "Настройки сброшены", Toast.LENGTH_SHORT).show()
+            }
         }
-        body.addView(reset, margin(0, 4, 0, 0))
+        body.addView(reset, margin(0, 8, 0, 0))
+        body.addView(label("Настройки начнут влиять на игру после подключения движка.", 12f, muted, false), margin(0, 12, 0, 0))
     }
 
     private fun settingSlider(title: String, prefix: String, initial: Int, min: Int, max: Int, key: String, suffix: String, step: Int = 1) {
-        val box = card()
-        box.addView(label(title.uppercase(), 11f, cyan, true))
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(15), dp(15), dp(15), dp(12))
+            background = rounded(panel, 14)
+        }
+        box.addView(label(title.uppercase(), 10f, cyan, true))
         val value = label(prefix + initial + suffix, 15f, white, true)
-        box.addView(value, margin(0, 8, 0, 0))
+        box.addView(value, margin(0, 7, 0, 0))
         val seek = SeekBar(this).apply {
             this.max = (max - min) / step
             progress = ((initial.coerceIn(min, max) - min) / step)
+            progressTintList = android.content.res.ColorStateList.valueOf(cyan)
+            thumbTintList = android.content.res.ColorStateList.valueOf(cyan)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                     val v = min + progress * step
@@ -228,31 +289,20 @@ class MainActivity : Activity() {
                 override fun onStopTrackingTouch(seekBar: SeekBar?) {}
             })
         }
-        box.addView(seek, margin(0, 4, 0, 0))
-        body.addView(box, margin(0, 0, 0, 8))
+        box.addView(seek)
+        body.addView(box, margin(0, 0, 0, 9))
     }
 
-    private fun card(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(16), dp(16), dp(16), dp(16))
-        setBackgroundColor(panel)
-    }
+    private fun rounded(color: Int, radiusDp: Int): GradientDrawable =
+        GradientDrawable().apply { setColor(color); cornerRadius = dp(radiusDp).toFloat() }
 
     private fun label(textValue: String, size: Float, color: Int, bold: Boolean): TextView =
         TextView(this).apply {
             text = textValue
             textSize = size
             setTextColor(color)
-            if (bold) typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         }
-
-    private fun actionButton(caption: String): Button = Button(this).apply {
-        text = caption
-        textSize = 13f
-        isAllCaps = false
-        setTextColor(Color.BLACK)
-        setBackgroundTintList(android.content.res.ColorStateList.valueOf(cyan))
-    }
 
     private fun margin(left: Int, top: Int, right: Int, bottom: Int) =
         LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
