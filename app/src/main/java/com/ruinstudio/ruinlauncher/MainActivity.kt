@@ -1,6 +1,12 @@
 package com.ruinstudio.ruinlauncher
 
 import android.app.Activity
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.DecelerateInterpolator
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
@@ -80,6 +86,18 @@ class MainActivity : Activity() {
             background = rounded(cyan, 15)
         }
         row.addView(logo, LinearLayout.LayoutParams(dp(46), dp(46)))
+        ObjectAnimator.ofFloat(logo, View.SCALE_X, 1f, 1.055f, 1f).apply {
+            duration = 2400
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = AccelerateDecelerateInterpolator()
+            start()
+        }
+        ObjectAnimator.ofFloat(logo, View.SCALE_Y, 1f, 1.055f, 1f).apply {
+            duration = 2400
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = AccelerateDecelerateInterpolator()
+            start()
+        }
         val titles = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(11), 0, 0, 0)
@@ -116,12 +134,17 @@ class MainActivity : Activity() {
     }
 
     private fun showTab() {
+        body.animate().cancel()
+        body.alpha = 0f
+        body.translationY = dp(10).toFloat()
         body.removeAllViews()
         when (selectedTab) {
             "VERSIONS" -> versionsScreen()
             "SETTINGS" -> settingsScreen()
             else -> homeScreen()
         }
+        body.animate().alpha(1f).translationY(0f).setDuration(260)
+            .setInterpolator(DecelerateInterpolator()).start()
     }
 
     private fun homeScreen() {
@@ -157,6 +180,27 @@ class MainActivity : Activity() {
         versionRow.setOnClickListener { selectedTab = "VERSIONS"; renderNav(); showTab() }
         hero.addView(versionRow)
         body.addView(hero, margin(0, 0, 0, 14))
+        hero.alpha = 0f
+        hero.translationY = dp(14).toFloat()
+        hero.animate().alpha(1f).translationY(0f).setDuration(420)
+            .setInterpolator(DecelerateInterpolator()).start()
+        val heroGlow = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 3600
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            addUpdateListener { animator ->
+                val t = animator.animatedValue as Float
+                hero.background = GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(
+                        Color.rgb((19 + 5 * t).toInt(), (57 + 10 * t).toInt(), (79 + 12 * t).toInt()),
+                        Color.rgb(17, 29, 48),
+                        Color.rgb(16, 22, 36)
+                    )
+                ).apply { cornerRadius = dp(20).toFloat(); setStroke(dp(1), Color.rgb(35, (94 + 18 * t).toInt(), (119 + 18 * t).toInt())) }
+            }
+        }
+        heroGlow.start()
 
         val profile = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -199,6 +243,20 @@ class MainActivity : Activity() {
             }
         }
         profile.addView(play, margin(0, 10, 0, 0))
+        ObjectAnimator.ofFloat(play, View.ALPHA, 1f, 0.88f, 1f).apply {
+            duration = 2200
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = AccelerateDecelerateInterpolator()
+            start()
+        }
+        play.setOnTouchListener { view, event ->
+            when (event.action) {
+                android.view.MotionEvent.ACTION_DOWN -> view.animate().scaleX(0.975f).scaleY(0.975f).setDuration(80).start()
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL ->
+                    view.animate().scaleX(1f).scaleY(1f).setDuration(140).start()
+            }
+            false
+        }
         body.addView(profile, margin(0, 0, 0, 14))
 
         val status = LinearLayout(this).apply {
