@@ -9,6 +9,12 @@ import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -159,12 +165,13 @@ class MainActivity : Activity() {
                 intArrayOf(Color.rgb(19, 57, 79), Color.rgb(17, 29, 48), Color.rgb(16, 22, 36))
             ).apply { cornerRadius = dp(20).toFloat(); setStroke(dp(1), Color.rgb(35, 94, 119)) }
         }
+        hero.addView(VoxelHeroView(this), LinearLayout.LayoutParams(-1, dp(174)))
         val tagRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         tagRow.addView(label("RUINSTUDIO  /  JAVA", 10f, cyan, true), LinearLayout.LayoutParams(0, -2, 1f))
         tagRow.addView(label("● ПРОФИЛЬ ОФЛАЙН", 9f, green, true))
         hero.addView(tagRow)
-        hero.addView(label("Время играть.", 28f, white, true), margin(0, 22, 0, 4))
-        hero.addView(label("Без аккаунта Microsoft. Просто выбери ник.", 13f, Color.rgb(181, 198, 218), false), margin(0, 0, 0, 18))
+        hero.addView(label("RuinLauncher", 26f, white, true), margin(0, 16, 0, 4))
+        hero.addView(label("Быстрый. Удобный. Твой.", 13f, Color.rgb(181, 198, 218), false), margin(0, 0, 0, 14))
 
         val versionRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -179,7 +186,29 @@ class MainActivity : Activity() {
         versionRow.addView(label("ИЗМЕНИТЬ  ›", 10f, cyan, true))
         versionRow.setOnClickListener { selectedTab = "VERSIONS"; renderNav(); showTab() }
         hero.addView(versionRow)
-        body.addView(hero, margin(0, 0, 0, 14))
+        val playNow = TextView(this).apply {
+            text = "▶     ИГРАТЬ"
+            gravity = Gravity.CENTER
+            textSize = 17f
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            setTextColor(Color.rgb(3, 17, 27))
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Color.rgb(0, 190, 255), Color.rgb(38, 235, 255))).apply {
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), Color.rgb(112, 245, 255))
+            }
+            elevation = dp(8).toFloat()
+            setPadding(dp(12), dp(16), dp(12), dp(16))
+            setOnClickListener {
+                val saved = prefs.getString("offline_nickname", "") ?: ""
+                if (!saved.matches(Regex("[A-Za-z0-9_]{3,16}"))) {
+                    Toast.makeText(this@MainActivity, "Сначала введи игровой ник ниже", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this@MainActivity, "Профиль готов. Игровой движок ещё не подключён.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        body.addView(playNow, margin(0, 12, 0, 14))
+        body.addView(hero, 0, margin(0, 0, 0, 10))
         hero.alpha = 0f
         hero.translationY = dp(14).toFloat()
         hero.animate().alpha(1f).translationY(0f).setDuration(420)
@@ -272,6 +301,19 @@ class MainActivity : Activity() {
         statusText.addView(label("Пока доступен только интерфейс профиля", 11f, muted, false), margin(0, 3, 0, 0))
         status.addView(statusText)
         body.addView(status)
+        val stats = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("⚡" to "FPS\n60+", "▦" to "ПАМЯТЬ\n1.5 ГБ", "◉" to "ДАЛЬНОСТЬ\n6 чанков", "◇" to "РЕЖИМ\nОФЛАЙН").forEach { (symbol, caption) ->
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(4), dp(12), dp(4), dp(12))
+                background = rounded(panel, 13)
+                addView(label(symbol, 21f, cyan, true), LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER })
+                addView(label(caption, 10f, white, true).apply { gravity = Gravity.CENTER; textAlignment = View.TEXT_ALIGNMENT_CENTER }, margin(0, 5, 0, 0))
+            }
+            stats.addView(tile, LinearLayout.LayoutParams(0, dp(84), 1f).apply { setMargins(dp(2), 0, dp(2), 0) })
+        }
+        body.addView(stats, margin(0, 12, 0, 0))
         body.addView(label("RUIN LAUNCHER  •  РАННЯЯ ALPHA", 9f, Color.rgb(79, 94, 116), true), margin(2, 16, 0, 0))
     }
 
@@ -368,4 +410,78 @@ class MainActivity : Activity() {
         }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+}
+
+private class VoxelHeroView(context: Context) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val start = System.currentTimeMillis()
+    private val density = resources.displayMetrics.density
+    private fun d(v: Float) = v * density
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
+        paint.shader = LinearGradient(0f, 0f, w, h, intArrayOf(Color.rgb(4, 15, 38), Color.rgb(0, 65, 130), Color.rgb(3, 11, 28)), null, Shader.TileMode.CLAMP)
+        canvas.drawRoundRect(0f, 0f, w, h, d(15f), d(15f), paint)
+        paint.shader = null
+        val t = ((System.currentTimeMillis() - start) % 3600L) / 3600f
+        // Distant voxel skyline
+        for (i in 0..12) {
+            val bw = w / 13f
+            val bh = d((20 + ((i * 17) % 43)).toFloat())
+            val x = i * bw
+            paint.color = if (i % 3 == 0) Color.rgb(13, 80, 148) else Color.rgb(8, 43, 94)
+            canvas.drawRect(x, h - bh - d(8f), x + bw + d(2f), h - d(8f), paint)
+            paint.color = Color.argb(150, 0, 190, 255)
+            if (i % 2 == 0) canvas.drawRect(x + bw * .25f, h - bh, x + bw * .38f, h - bh + d(8f), paint)
+        }
+        // Glowing moon and drifting particles
+        paint.color = Color.argb(40, 30, 190, 255)
+        canvas.drawCircle(w * .25f, h * .24f, d(33f), paint)
+        paint.color = Color.rgb(190, 239, 255)
+        canvas.drawCircle(w * .25f, h * .24f, d(10f), paint)
+        for (i in 0..24) {
+            val x = ((i * 47f + t * w * .22f) % w)
+            val y = d((10 + (i * 19 % 115)).toFloat())
+            paint.color = Color.argb(90 + (i % 4) * 35, 38, 208, 255)
+            canvas.drawCircle(x, y, d(if (i % 5 == 0) 2.2f else 1f), paint)
+        }
+        // Cyan crystal shards
+        for (i in 0..3) {
+            val x = w * (.12f + i * .12f)
+            val y = h * (.76f + (i % 2) * .04f)
+            paint.color = Color.argb(70, 0, 210, 255)
+            canvas.drawCircle(x, y, d(18f + t * 5), paint)
+            paint.color = if (i % 2 == 0) Color.rgb(0, 218, 255) else Color.rgb(58, 125, 255)
+            val p = Path().apply { moveTo(x, y - d(17f)); lineTo(x + d(8f), y); lineTo(x, y + d(13f)); lineTo(x - d(6f), y); close() }
+            canvas.drawPath(p, paint)
+            paint.color = Color.argb(190, 160, 250, 255)
+            canvas.drawLine(x, y - d(13f), x, y + d(8f), paint)
+        }
+        // Pixel adventurer silhouette with cyan R cape
+        val px = w * .73f
+        val py = h * .42f
+        paint.color = Color.argb(120, 0, 0, 0)
+        canvas.drawRoundRect(px - d(28f), py + d(78f), px + d(36f), py + d(88f), d(5f), d(5f), paint)
+        paint.color = Color.rgb(5, 9, 22)
+        canvas.drawRect(px - d(12f), py + d(28f), px + d(11f), py + d(70f), paint)
+        canvas.drawRect(px - d(12f), py + d(62f), px - d(1f), py + d(83f), paint)
+        canvas.drawRect(px + d(2f), py + d(62f), px + d(14f), py + d(83f), paint)
+        paint.color = Color.rgb(8, 22, 47)
+        canvas.drawRect(px - d(25f), py + d(30f), px + d(26f), py + d(65f), paint)
+        paint.color = Color.rgb(0, 176, 255)
+        canvas.drawRect(px - d(19f), py + d(38f), px + d(20f), py + d(42f), paint)
+        paint.color = Color.rgb(10, 17, 30)
+        canvas.drawRect(px - d(15f), py, px + d(14f), py + d(28f), paint)
+        paint.color = Color.rgb(26, 42, 61)
+        canvas.drawRect(px - d(18f), py - d(3f), px + d(17f), py + d(4f), paint)
+        paint.color = Color.rgb(0, 222, 255)
+        paint.textSize = d(19f)
+        paint.typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+        canvas.drawText("R", px - d(7f), py + d(55f), paint)
+        paint.shader = null
+        postInvalidateDelayed(42)
+    }
 }
